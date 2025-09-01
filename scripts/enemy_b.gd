@@ -1,0 +1,44 @@
+extends Node2D
+
+var rn = RandomNumberGenerator.new()
+const FireballScene = preload("res://scenes/fireball.tscn")
+var vulnerable: bool = false
+
+@onready var timer: Timer = $Timer
+@onready var animation_player: AnimationPlayer = $AnimationPlayer
+
+func _ready() -> void:
+	add_to_group("enemies")  
+	timer.one_shot = true
+	timer.wait_time = rn.randi_range(1, 3)
+	timer.stop()
+	animation_player.play("Idle")
+
+func shoot_fireball():
+	var fireball_instance = FireballScene.instantiate()
+	get_parent().add_child(fireball_instance)
+	fireball_instance.global_position = global_position
+	fireball_instance.direction = Vector2(rn.randf_range(-1, 1), rn.randf_range(-1, 1))
+	fireball_instance.speed = rn.randi_range(300, 400)
+
+func _on_timer_timeout() -> void:
+	shoot_fireball()
+	timer.wait_time = rn.randi_range(1, 3)
+	timer.start()
+
+func _on_activate_zone_body_entered(body: Node2D) -> void:
+	animation_player.play("Active")
+	timer.start()
+
+func _on_activate_zone_body_exited(body: Node2D) -> void:
+	animation_player.play("Idle")
+	timer.stop()
+	
+func set_vulnerable(on: bool) -> void:
+	vulnerable = on
+	
+func _on_hitbox_area_entered(area: Area2D) -> void:
+	if vulnerable:
+		queue_free() 
+	else:
+		print("El enemigo está débil!")
